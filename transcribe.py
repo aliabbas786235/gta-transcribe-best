@@ -34,7 +34,9 @@ def main() -> None:
     import whisperx
 
     print(f"Loading model {MODEL} ({COMPUTE}) on {DEVICE}...", flush=True)
-    model = whisperx.load_model(MODEL, DEVICE, compute_type=COMPUTE, language=language)
+    prompt = os.environ.get("INITIAL_PROMPT", "GTA San Andreas dialogue. Carl, CJ, Sweet, Kendl, Big Smoke, Ryder, Tenpenny, Pulaski, Hernandez, Officer Pendelbury, Ballas, Balla country, Grove Street, Rollin Heights, Los Santos, Cesar, eses, moms.")
+    model = whisperx.load_model(MODEL, DEVICE, compute_type=COMPUTE, language=language,
+                                asr_options={"initial_prompt": prompt, "beam_size": 5})
     audio = whisperx.load_audio(audio_path)
     print(f"Audio loaded: {len(audio)/16000:.1f}s. Transcribing...", flush=True)
     result = model.transcribe(audio, batch_size=4, language=language)
