@@ -1,0 +1,50 @@
+name: Transcribe (WhisperX large-v3-turbo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      audio_parts:
+        description: "Audio parts glob in input/ (reassembled in order)"
+        required: true
+        default: "input/audio.mp3.part*"
+      language:
+        description: "Language code"
+        required: true
+        default: "en"
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reassemble audio
+        run: |
+          mkdir -p output
+          cat ${{ inputs.audio_parts }} > output/audio-input.mp3
+          ls -lh output/audio-input.mp3
+          ffprobe -v error -show_entries format=duration -of csv=p=0 output/audio-input.mp3 || true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install WhisperX (faster-whisper engine, CPU int8)
+        run: |
+          pip install --upgrade pip
+          pip install "whisperx" --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Transcribe with word-level millisecond timestamps
+        run: python transcribe.py output/audio-input.mp3 "${{ inputs.language }}"
+
+      - name: Upload SRT + words
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcription-output
+          path: |
+            output/transcript.srt
+            output/words.json
+            output/transcript.txt
+          retention-days: 30
